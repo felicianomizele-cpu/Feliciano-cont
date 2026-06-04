@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Access Pro Bluetooth</title>
+<style>
+body{font-family:Arial;background:#121212;color:#fff;margin:0}
+header{background:#1f1f1f;padding:15px;text-align:center}
+.card{background:#222;margin:10px;padding:15px;border-radius:10px}
+button,input{padding:10px;margin:5px}
+.status{font-weight:bold}
+</style>
+</head>
+<body>
+<header><h2>SMART ACCESS PRO + ESP32</h2></header>
+
+<div class="card">
+<p>Bluetooth: <span id="bt" class="status">Desconectado</span></p>
+<button onclick="connectBluetooth()">Conectar ESP32</button>
+<button onclick="abrirPorta()">Abrir Porta</button>
+<button onclick="fecharPorta()">Fechar Porta</button>
+</div>
+
+<div class="card">
+<h3>Log</h3>
+<div id="log"></div>
+</div>
+
+<script>
+let device=null;
+let characteristic=null;
+
+// UUIDs de exemplo - devem coincidir com o firmware do ESP32
+const SERVICE_UUID = "12345678-1234-1234-1234-123456789abc";
+const CHARACTERISTIC_UUID = "abcdefab-1234-1234-1234-abcdefabcdef";
+
+function log(msg){
+ document.getElementById("log").innerHTML += msg+"<br>";
+}
+
+async function connectBluetooth(){
+ try{
+   device = await navigator.bluetooth.requestDevice({
+      filters:[{namePrefix:"ESP32"}],
+      optionalServices:[SERVICE_UUID]
+   });
+
+   const server = await device.gatt.connect();
+   const service = await server.getPrimaryService(SERVICE_UUID);
+   characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+
+   document.getElementById("bt").textContent="Conectado";
+   log("ESP32 conectado.");
+ }catch(e){
+   log("Erro: "+e.message);
+ }
+}
+
+async function enviar(comando){
+ if(!characteristic){
+   alert("Conecte ao ESP32 primeiro.");
+   return;
+ }
+ const encoder = new TextEncoder();
+ await characteristic.writeValue(encoder.encode(comando));
+ log("Comando enviado: "+comando);
+}
+
+function abrirPorta(){
+ enviar("OPEN");
+}
+
+function fecharPorta(){
+ enviar("CLOSE");
+}
+</script>
+</body>
+</html>
